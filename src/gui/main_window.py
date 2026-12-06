@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 from src.algorithms import NetworkQueryService, NetworkTraversals
 from src.config.constants import SINK_NODE_ID
 from src.data.loader import DatasetLoadError, DatasetLoader
+from src.gui.comparison_window import ComparisonWindow
 from src.gui.control_panel import ControlPanel
 from src.gui.inspector_panel import InspectorPanel
 from src.gui.network_canvas import NetworkCanvas
@@ -28,6 +29,7 @@ from src.gui.theme import (
     get_palette,
 )
 from src.models.entities import NetworkDataset
+from src.reporting import ReportGenerator, ScenarioComparator
 from src.simulation import SimulationEngine, SimulationResult
 from src.structures import DirectedGraph
 
@@ -104,7 +106,10 @@ class MainWindow(QMainWindow):
         analysis_menu = menu_bar.addMenu("Análisis")
         compare_action = QAction("Comparar 5 Escenarios...", self)
         compare_action.triggered.connect(self.open_comparison_window)
+        export_csv_action = QAction("Exportar Serie Temporal Actual (.csv)...", self)
+        export_csv_action.triggered.connect(self.export_current_scenario_csv)
         analysis_menu.addAction(compare_action)
+        analysis_menu.addAction(export_csv_action)
 
         view_menu = menu_bar.addMenu("Vista")
         fit_action = QAction("Ajustar Grafo", self)
@@ -365,9 +370,59 @@ class MainWindow(QMainWindow):
         self._control_panel.set_theme_mode(mode)
 
     def open_comparison_window(self) -> None:
-        """Hook para el comparador de los 5 escenarios (Sección 6)."""
-        QMessageBox.information(
+        """Ejecuta el comparador de los 5 escenarios y abre ComparisonWindow."""
+        if self._engine is None or self._dataset is None:
+            QMessageBox.information(
+                self,
+                "Sin dataset cargado",
+                "Carga primero un archivo Excel válido para comparar los escenarios.",
+            )
+            return
+
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            config = self._control_panel.get_simulation_config()
+            summary = ScenarioComparator(self._engine).compare_all(
+                self._dataset.scenarios, config
+            )
+        finally:
+            QApplication.restoreOverrideCursor()
+
+        dialog = ComparisonWindow(
+            summary, theme_mode=self.current_theme, parent=self
+        )
+        dialog.exec()
+
+    def export_current_scenario_csv(self) -> None:
+        """Exporta la serie temporal del escenario actualmente simulado a CSV."""
+        if self.current_result is None:
+            QMessageBox.information(
+                self,
+                "Sin simulación",
+                "Ejecuta primero un escenario para exportar su serie temporal.",
+            )
+            return
+
+        default_name = (
+            f"reports/serie_escenario_{self.current_result.scenario.scenario_id}.csv"
+        )
+        filepath, _ = QFileDialog.getSaveFileName(
             self,
-            "Comparador de Escenarios",
-            "El comparador y exportador de reportes de los 5 escenarios se habilitará en la Sección 6.",
+            "Exportar Serie Temporal Actual",
+            default_name,
+            "CSV (*.csv)",
+        )
+        if not filepath:
+            return
+        try:
+            saved = ReportGenerator().export_single_scenario_csv(
+                self.current_result, filepath
+            )
+        except OSError as exc:
+            QMessageBox.critical(
+                self, "Error al exportar", f"No se pudo guardar el CSV:\n{exc}"
+            )
+            return
+        QMessageBox.information(
+            self, "Serie Exportada", f"Serie temporal guardada en:\n{saved}"
         )

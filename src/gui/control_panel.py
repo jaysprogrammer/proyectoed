@@ -48,8 +48,8 @@ class ControlPanel(QWidget):
         self._has_started = False
         self._total_steps = 0
 
-        self.setMinimumWidth(290)
-        self.setMaximumWidth(350)
+        self.setMinimumWidth(315)
+        self.setMaximumWidth(370)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(8, 8, 8, 8)
@@ -67,6 +67,10 @@ class ControlPanel(QWidget):
         form.setSpacing(6)
 
         self._scenario_combo = QComboBox()
+        self._scenario_combo.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        self._scenario_combo.setMinimumContentsLength(22)
         self._scenario_combo.currentIndexChanged.connect(self._on_scenario_index_changed)
         form.addRow("Escenario:", self._scenario_combo)
 

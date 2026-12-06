@@ -2,9 +2,37 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtGui import QColor, QPalette
 
 from src.config.constants import COLOR_SCALE
+
+_ASSETS_DIR = Path(__file__).resolve().parent / "assets"
+
+
+def _ensure_arrow_icons() -> dict[str, str]:
+    """Crea iconos SVG de flechas (claro/oscuro) si no existen y retorna rutas POSIX."""
+    _ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    specs = {
+        "down_light": ("#1E293B", "M2.5 4.2 L6 7.8 L9.5 4.2"),
+        "up_light": ("#1E293B", "M2.5 7.8 L6 4.2 L9.5 7.8"),
+        "down_dark": ("#F1F5F9", "M2.5 4.2 L6 7.8 L9.5 4.2"),
+        "up_dark": ("#F1F5F9", "M2.5 7.8 L6 4.2 L9.5 7.8"),
+    }
+    paths: dict[str, str] = {}
+    for key, (stroke_color, path_d) in specs.items():
+        svg_file = _ASSETS_DIR / f"chevron_{key}.svg"
+        if not svg_file.exists():
+            svg_content = (
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12">'
+                f'<path d="{path_d}" fill="none" stroke="{stroke_color}" '
+                'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+                "</svg>\n"
+            )
+            svg_file.write_text(svg_content, encoding="utf-8")
+        paths[key] = svg_file.resolve().as_posix()
+    return paths
 
 THEME_LIGHT: str = "light"
 THEME_DARK: str = "dark"
@@ -58,6 +86,10 @@ def contrast_text_hex(bg_hex: str) -> str:
 
 def get_canvas_colors(mode: str = THEME_LIGHT) -> dict[str, str]:
     """Retorna los colores específicos del lienzo para Modo Claro o Oscuro."""
+    icons = _ensure_arrow_icons()
+    arrow_down = icons["down_dark" if mode == THEME_DARK else "down_light"]
+    arrow_up = icons["up_dark" if mode == THEME_DARK else "up_light"]
+
     if mode == THEME_DARK:
         return {
             "canvas_bg": "#0B1220",
@@ -92,6 +124,10 @@ def get_canvas_colors(mode: str = THEME_LIGHT) -> dict[str, str]:
 def get_palette(mode: str = THEME_LIGHT) -> QPalette:
     """Construye una QPalette explícita evitando herencia del tema del SO."""
     palette = QPalette()
+    icons = _ensure_arrow_icons()
+    arrow_down = icons["down_dark" if mode == THEME_DARK else "down_light"]
+    arrow_up = icons["up_dark" if mode == THEME_DARK else "up_light"]
+
     if mode == THEME_DARK:
         win = QColor("#0F172A")
         base = QColor("#1E293B")
@@ -132,6 +168,10 @@ def get_palette(mode: str = THEME_LIGHT) -> QPalette:
 
 def get_app_stylesheet(mode: str = THEME_LIGHT) -> str:
     """Retorna la hoja QSS completa con alto contraste en ambos modos."""
+    icons = _ensure_arrow_icons()
+    arrow_down = icons["down_dark" if mode == THEME_DARK else "down_light"]
+    arrow_up = icons["up_dark" if mode == THEME_DARK else "up_light"]
+
     if mode == THEME_DARK:
         bg_win = "#0F172A"
         bg_card = "#1E293B"
@@ -242,14 +282,68 @@ def get_app_stylesheet(mode: str = THEME_LIGHT) -> str:
     QComboBox, QSpinBox, QLineEdit {{
         border: 1px solid {border};
         border-radius: 4px;
-        padding: 4px 6px;
+        padding: 4px 26px 4px 6px;
         background-color: {bg_card};
         color: {fg_main};
     }}
+    QLineEdit {{
+        padding: 4px 6px;
+    }}
     QComboBox::drop-down {{
+        subcontrol-origin: padding;
+        subcontrol-position: top right;
+        width: 24px;
         border-left: 1px solid {border};
         background-color: {bg_alt};
-        width: 20px;
+        border-top-right-radius: 4px;
+        border-bottom-right-radius: 4px;
+    }}
+    QComboBox::drop-down:hover {{
+        background-color: {btn_sec_hover};
+    }}
+    QComboBox::down-arrow {{
+        image: url({arrow_down});
+        width: 11px;
+        height: 11px;
+    }}
+    QSpinBox::up-button {{
+        subcontrol-origin: border;
+        subcontrol-position: top right;
+        width: 22px;
+        border-left: 1px solid {border};
+        border-bottom: 1px solid {border};
+        background-color: {bg_alt};
+        border-top-right-radius: 4px;
+    }}
+    QSpinBox::up-button:hover {{
+        background-color: {btn_sec_hover};
+    }}
+    QSpinBox::up-button:pressed {{
+        background-color: {sel_bg};
+    }}
+    QSpinBox::up-arrow {{
+        image: url({arrow_up});
+        width: 9px;
+        height: 9px;
+    }}
+    QSpinBox::down-button {{
+        subcontrol-origin: border;
+        subcontrol-position: bottom right;
+        width: 22px;
+        border-left: 1px solid {border};
+        background-color: {bg_alt};
+        border-bottom-right-radius: 4px;
+    }}
+    QSpinBox::down-button:hover {{
+        background-color: {btn_sec_hover};
+    }}
+    QSpinBox::down-button:pressed {{
+        background-color: {sel_bg};
+    }}
+    QSpinBox::down-arrow {{
+        image: url({arrow_down});
+        width: 9px;
+        height: 9px;
     }}
     QComboBox QAbstractItemView {{
         background-color: {bg_card};
