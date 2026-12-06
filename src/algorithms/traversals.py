@@ -26,7 +26,7 @@ class NetworkTraversals:
         self._graph = graph
 
     def bfs(self, start_id: str) -> TraversalResult:
-        """Recorrido en anchura (BFS) usando Queue y HashTable propias."""
+        """Recorrido en anchura (BFS) en O(V + E) usando Queue y HashTable propias."""
         if not self._graph.has_node(start_id):
             raise KeyError(f"El nodo inicial '{start_id}' no existe en el grafo.")
 
@@ -62,7 +62,7 @@ class NetworkTraversals:
         )
 
     def dfs(self, start_id: str) -> TraversalResult:
-        """Recorrido en profundidad iterativo (DFS) usando Stack y HashTable propias."""
+        """Recorrido en profundidad iterativo (DFS) en O(V + E) usando Stack propia."""
         if not self._graph.has_node(start_id):
             raise KeyError(f"El nodo inicial '{start_id}' no existe en el grafo.")
 
@@ -114,6 +114,7 @@ class NetworkTraversals:
         if start_id == target_id:
             return [start_id]
 
+        # Retrocede desde el destino hasta el origen; la pila invierte el orden.
         stack: Stack[str] = Stack()
         seen: HashTable[str, bool] = HashTable()
         current: Optional[str] = target_id
@@ -188,7 +189,7 @@ class NetworkTraversals:
         return levels
 
     def has_cycle(self) -> bool:
-        """Detecta ciclos usando el algoritmo de Kahn con HashTable y Queue propias."""
+        """Detecta ciclos en O(V + E) con el algoritmo de Kahn (HashTable y Queue)."""
         in_degrees: HashTable[str, int] = HashTable()
         queue: Queue[str] = Queue()
 

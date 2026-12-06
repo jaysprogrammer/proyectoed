@@ -470,7 +470,7 @@ class NetworkCanvas(QWidget):
         self.node_selected.emit(node_id)
 
     def set_graph(self, graph: DirectedGraph) -> None:
-        """Reconstruye la escena gráfica desde DirectedGraph."""
+        """Reconstruye la escena gráfica en QGraphicsScene sin usar networkx."""
         self._graph = graph
         self._scene.clear()
         self._pipe_items = HashTable()

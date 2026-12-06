@@ -41,6 +41,7 @@ class DatasetLoader:
             )
 
         try:
+            # data_only=True lee los valores ya evaluados de las formulas en Excel.
             wb = openpyxl.load_workbook(self.filepath, data_only=True)
         except Exception as exc:
             raise DatasetLoadError(
@@ -94,6 +95,7 @@ class DatasetLoader:
         text = str(value).strip().upper()
         if not text:
             return ""
+        # Evita sufijos ".0" en IDs numericos leidos como texto o float desde Excel.
         match = _INT_FLOAT_STR_PATTERN.fullmatch(text)
         if match:
             return match.group(1)
@@ -112,6 +114,7 @@ class DatasetLoader:
             return num, str(value)
 
         raw = str(value).strip()
+        # Extrae el valor numerico de cadenas como "10 mm/h" o "100 mm/h".
         match = _INTENSITY_PATTERN.search(raw)
         if not match:
             raise DatasetLoadError(
@@ -254,6 +257,7 @@ class DatasetLoader:
             "q": "q_max",
             "qmax": "q_max",
             "q (m3/s)": "q_max",
+            # El Excel original contiene el typo "Lenght (m)"; se aceptan ambas variantes.
             "lenght (m)": "length_m",
             "length (m)": "length_m",
             "lenght(m)": "length_m",
@@ -305,6 +309,7 @@ class DatasetLoader:
                 continue
 
             pipe_id = self._normalize_id(row[col_map["pipe_id"]])
+            # Descarta filas basura al final de Pipe(s): totales, filas vacias y URLs.
             if not _PIPE_ID_PATTERN.fullmatch(pipe_id):
                 continue
 
@@ -351,6 +356,7 @@ class DatasetLoader:
                     diameter_m=float(diameter_m),
                     manning_n=float(manning_n),
                     slope=float(slope),
+                    # q_max se conserva intacto desde la columna Q sin recalcular Manning.
                     q_max=float(q_max),
                     length_m=float(length_m),
                     status_ok=status_ok,

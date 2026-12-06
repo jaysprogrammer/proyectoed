@@ -16,6 +16,7 @@ class DirectedGraph:
     """
 
     def __init__(self) -> None:
+        # Estructuras 100% propias; _adj_in facilita consultar convergencias en O(1).
         self._nodes: HashTable[str, Node] = HashTable()
         self._pipes: HashTable[str, Pipe] = HashTable()
         self._adj_out: HashTable[str, LinkedList[Pipe]] = HashTable()

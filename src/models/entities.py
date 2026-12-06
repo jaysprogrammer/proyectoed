@@ -17,7 +17,10 @@ class Node:
 
 @dataclass
 class Pipe:
-    """Representa un tramo de tubería entre dos nodos."""
+    """Representa un tramo de tubería entre dos nodos.
+
+    Nota: q_max se toma directamente del Excel sin recalcular Manning.
+    """
 
     pipe_id: str
     from_node: str
@@ -34,7 +37,7 @@ class Pipe:
 
 @dataclass
 class DrainageBasin:
-    """Parámetros globales de la cuenca de drenaje para el método racional."""
+    """Parámetros globales de la cuenca de drenaje para Q = 0.00278 * C * I * A."""
 
     runoff_coefficient: float
     area_ha: float

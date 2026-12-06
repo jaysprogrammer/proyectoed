@@ -129,6 +129,7 @@ class ScenarioComparator:
             _, item = pq.pop()
             most_critical_pipes_overall.append(item)
 
+        # Selecciona el escenario de mayor exigencia por pico de uso, almacenamiento y entrada.
         most_demanding_row = max(
             rows,
             key=lambda r: (

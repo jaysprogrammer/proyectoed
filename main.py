@@ -19,6 +19,7 @@ def _check_dependencies() -> list[str]:
 
 
 def main() -> int:
+    # Validar dependencias antes de importar la GUI para dar un mensaje claro si faltan.
     missing = _check_dependencies()
     if missing:
         print(
@@ -35,6 +36,7 @@ def main() -> int:
     from src.gui.theme import THEME_LIGHT, get_app_stylesheet, get_palette
 
     app = QApplication(sys.argv)
+    # Forzar estilo Fusion para evitar herencia de paleta oscura del sistema operativo.
     app.setStyle("Fusion")
     app.setPalette(get_palette(THEME_LIGHT))
     app.setStyleSheet(get_app_stylesheet(THEME_LIGHT))

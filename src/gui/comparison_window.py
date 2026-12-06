@@ -92,7 +92,7 @@ class ComparisonWindow(QDialog):
         self._comp_table.horizontalHeader().setStretchLastSection(True)
         self._tabs.addTab(self._comp_table, "Tabla Comparativa")
 
-        # Pestaña 2: Gráficas Comparativas (Matplotlib)
+        # Pestaña 2: Gráficas Comparativas (Matplotlib embebido sin pyplot.show)
         charts_widget = QWidget()
         charts_layout = QVBoxLayout(charts_widget)
         self._figure = Figure(figsize=(10, 6), dpi=100)

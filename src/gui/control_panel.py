@@ -275,6 +275,7 @@ class ControlPanel(QWidget):
         active_intensity: float,
     ) -> None:
         """Actualiza el slider y el texto de tiempo sin provocar bucles."""
+        # Bloquear senales evita disparar step_changed al mover el slider por codigo.
         self._slider.blockSignals(True)
         self._slider.setValue(step_index)
         self._slider.blockSignals(False)

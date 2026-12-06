@@ -32,6 +32,7 @@ class LinkedList(Generic[T]):
     """
 
     def __init__(self) -> None:
+        # Punteros head y tail permiten insercion y extraccion O(1) en ambos extremos.
         self._head: Optional[_ListNode[T]] = None
         self._tail: Optional[_ListNode[T]] = None
         self._size: int = 0

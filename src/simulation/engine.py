@@ -152,7 +152,8 @@ class SimulationEngine:
             for node in ordered_nodes:
                 arrivals_by_node.put(node.node_id, 0.0)
 
-            # 1. Llegadas desde la PriorityQueue propia
+            # 1. Llegadas desde la PriorityQueue propia (Min-Heap por arrival_step);
+            # acumula volumenes de multiples tuberias en convergencias.
             while not event_queue.is_empty() and event_queue.peek()[0] <= k:
                 _, event = event_queue.pop()
                 prev_arr = arrivals_by_node.get(event.target_node, 0.0) or 0.0
@@ -238,6 +239,8 @@ class SimulationEngine:
                     v_max = pipe.q_max * dt_sec
 
                     if v_demanded > v_max:
+                        # Sobrecarga (> 100%): la tuberia transporta hasta Q_max y el exceso
+                        # se retiene en el pozo origen para conservar exactamente la masa.
                         v_sent = v_max
                         v_excess = v_demanded - v_max
                         prev_stored = stored_by_node.get(u, 0.0) or 0.0
@@ -315,7 +318,7 @@ class SimulationEngine:
                     ),
                 )
 
-            # 4. Clasificación de críticas, chequeo de masa e historial
+            # 4. Clasificacion de criticas, chequeo de masa e historial en LinkedList propia
             critical_pipes = self._query_service.classify_critical_pipes(
                 pipe_demanded_flows
             )

@@ -16,8 +16,10 @@ class PriorityQueue(Generic[T]):
     """
 
     def __init__(self, is_max_heap: bool = False) -> None:
+        # Implementacion propia sobre arreglo indexado sin usar heapq.
         self._is_max_heap: bool = is_max_heap
         self._heap: list[tuple[float, int, T]] = []
+        # Contador monotonico para desempate FIFO sin comparar objetos item.
         self._counter: int = 0
 
     def _has_higher_priority(self, i: int, j: int) -> bool:

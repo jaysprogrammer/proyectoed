@@ -31,6 +31,7 @@ def _ensure_arrow_icons() -> dict[str, str]:
                 "</svg>\n"
             )
             svg_file.write_text(svg_content, encoding="utf-8")
+        # Ruta POSIX obligatoria para que Qt QSS resuelva url(...) en Windows.
         paths[key] = svg_file.resolve().as_posix()
     return paths
 

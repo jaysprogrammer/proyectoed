@@ -165,6 +165,7 @@ class ReportGenerator:
             "max_mass_balance_error_m3",
             "is_mass_conserved",
         ]
+        # utf-8-sig agrega BOM para compatibilidad directa de tildes con Excel en Windows.
         with target.open("w", encoding="utf-8-sig", newline="") as fh:
             writer = csv.writer(fh)
             writer.writerow(headers)
@@ -211,6 +212,7 @@ class ReportGenerator:
             "cumulative_sink_discharge_m3",
             "balance_error_m3",
         ]
+        # utf-8-sig agrega BOM para compatibilidad directa de tildes con Excel en Windows.
         with target.open("w", encoding="utf-8-sig", newline="") as fh:
             writer = csv.writer(fh)
             writer.writerow(headers)

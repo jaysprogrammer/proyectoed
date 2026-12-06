@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+# Coeficiente de conversion del metodo racional Q = 0.00278 * C * I * A (m3/s).
 RATIONAL_COEFFICIENT: float = 0.00278
+# Sumidero unico de la red (PTAR Punta Canoa).
 SINK_NODE_ID: str = "31"
 DEFAULT_DURATION_MINUTES: int = 60
 DEFAULT_TIME_STEP_MINUTES: int = 1
 DEFAULT_DRY_WEATHER_FLOW_M3S: float = 0.0
 
+# Escala oficial de 5 niveles de utilizacion respecto a Q_max.
 COLOR_SCALE: tuple[dict, ...] = (
     {
         "min_pct": 0.0,
@@ -47,7 +50,7 @@ COLOR_SCALE: tuple[dict, ...] = (
 )
 
 # Coordenadas normalizadas (x, y) en [0.0, 1.0] con x de izquierda a derecha
-# y y de arriba hacia abajo, replicando la cuadrícula sin cruces del Anexo 2.
+# y y de arriba hacia abajo, replicando la cuadricula sin cruces del Anexo 2.
 NODE_COORDS: dict[str, tuple[float, float]] = {
     # Fila 1 (superior)
     "Q": (0.34, 0.05),

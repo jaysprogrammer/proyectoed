@@ -80,6 +80,7 @@ class HydraulicCalculator:
         transit_sec = HydraulicCalculator.compute_transit_time_seconds(
             pipe, velocity_ms
         )
+        # Tiempo discreto >= 1 paso para garantizar que el agua nunca llegue instantaneamente.
         dt_sec = time_step_minutes * 60.0
         return max(1, round(transit_sec / dt_sec))
 
@@ -164,6 +165,7 @@ class HydraulicCalculator:
                 weights.put(pipe.pipe_id, w)
             return weights
 
+        # En bifurcaciones, proportional_qmax reparte segun capacidad relativa Q_max,i / sum(Q_max).
         total_qmax = sum(p.q_max for p in pipes)
         if total_qmax <= 0:
             w = 1.0 / len(pipes)

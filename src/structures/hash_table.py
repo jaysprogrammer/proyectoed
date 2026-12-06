@@ -38,6 +38,7 @@ class HashTable(Generic[K, V]):
 
         self._capacity: int = initial_capacity
         self._load_factor_threshold: float = load_factor_threshold
+        # Arreglo de buckets con encadenamiento separado usando LinkedList propia (sin dict).
         self._buckets: list[LinkedList[_HashEntry[K, V]]] = [
             LinkedList() for _ in range(self._capacity)
         ]
@@ -80,6 +81,7 @@ class HashTable(Generic[K, V]):
         bucket.append(_HashEntry(key, value))
         self._size += 1
 
+        # Duplica capacidad cuando el factor de carga supera el umbral para mantener O(1).
         if self._size / self._capacity > self._load_factor_threshold:
             self._rehash()
 

@@ -19,6 +19,7 @@ def classify_utilization(utilization_pct: float) -> dict:
             f"El porcentaje de utilización no puede ser negativo: {utilization_pct}"
         )
 
+    # Evalua de forma ascendente los 5 umbrales oficiales (<=25, <=50, <=75, <=100, >100).
     for level in COLOR_SCALE:
         max_pct = level["max_pct"]
         if max_pct is None or utilization_pct <= max_pct:
@@ -113,6 +114,7 @@ class NetworkQueryService:
         if top_n is not None and top_n <= 0:
             return []
 
+        # Max-Heap propio para ordenar descendentemente por porcentaje de utilizacion.
         max_heap: PriorityQueue[CriticalPipeRecord] = PriorityQueue(is_max_heap=True)
         for pipe in self._graph.get_all_pipes():
             record = self._build_record(pipe, pipe_flows)
@@ -131,6 +133,7 @@ class NetworkQueryService:
         self, pipe_flows: HashTable[str, float]
     ) -> list[CriticalPipeRecord]:
         """Retorna las tuberías con utilización > 100% ordenadas de mayor a menor."""
+        # Max-Heap propio para ordenar descendentemente por porcentaje de utilizacion.
         max_heap: PriorityQueue[CriticalPipeRecord] = PriorityQueue(is_max_heap=True)
         for pipe in self._graph.get_all_pipes():
             record = self._build_record(pipe, pipe_flows)
