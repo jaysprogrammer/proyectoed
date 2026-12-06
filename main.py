@@ -2,21 +2,34 @@
 
 from __future__ import annotations
 
+import importlib
 import sys
 from pathlib import Path
 
 
+def _check_dependencies() -> list[str]:
+    """Verifica que PySide6, openpyxl y matplotlib estén disponibles."""
+    missing: list[str] = []
+    for pkg in ("PySide6", "openpyxl", "matplotlib"):
+        try:
+            importlib.import_module(pkg)
+        except ImportError:
+            missing.append(pkg)
+    return missing
+
+
 def main() -> int:
-    try:
-        from PySide6.QtWidgets import QApplication
-    except ImportError:
+    missing = _check_dependencies()
+    if missing:
         print(
-            "ERROR: PySide6 no está instalado.\n"
+            f"ERROR: Faltan dependencias obligatorias: {', '.join(missing)}.\n"
             "Por favor ejecuta en la terminal de Python:\n"
-            "  pip install -r requirements.txt\n"
-            "para poder visualizar la interfaz gráfica de la aplicación."
+            "  python -m pip install -r requirements.txt\n"
+            "para poder ejecutar y visualizar la aplicación."
         )
         return 1
+
+    from PySide6.QtWidgets import QApplication
 
     from src.gui import MainWindow
     from src.gui.theme import THEME_LIGHT, get_app_stylesheet, get_palette
