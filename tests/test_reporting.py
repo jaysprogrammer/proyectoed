@@ -1,4 +1,4 @@
-"""Pruebas unitarias para el comparador de escenarios y generador de reportes."""
+"""Pruebas unitarias para el comparador de 5 escenarios y generador de reportes (Seccion 6)."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from src.simulation import SimulationConfig, SimulationEngine
 def test_scenario_comparator_all_five_scenarios(
     engine: SimulationEngine, dataset: NetworkDataset
 ) -> None:
+    """Valida comparativa de 5 escenarios, deteccion del mas exigente y ranking global."""
     comparator = ScenarioComparator(engine)
     with pytest.raises(ValueError):
         comparator.compare_all([])
@@ -36,6 +37,7 @@ def test_scenario_comparator_all_five_scenarios(
 def test_report_generator_markdown_and_csv_exports(
     engine: SimulationEngine, dataset: NetworkDataset, tmp_path: Path
 ) -> None:
+    """Valida exportacion a Markdown y CSV en tmp_path con conteo exacto de filas."""
     cfg = SimulationConfig(duration_minutes=60, time_step_minutes=1)
     summary = ScenarioComparator(engine).compare_all(dataset.scenarios, cfg)
 

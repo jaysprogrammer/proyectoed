@@ -1,4 +1,4 @@
-"""Pruebas unitarias e integración para el motor de simulación hidráulica."""
+"""Pruebas unitarias y de integracion del motor de simulacion y conservacion de masa (Seccion 4)."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ def _build_synthetic_engine(
     pipes: list[Pipe],
     basin: DrainageBasin,
 ) -> SimulationEngine:
+    """Construye un motor de simulacion aislado para micro-redes sinteticas."""
     sources = [n.node_id for n in nodes if n.node_type == "source"]
     sinks = [n.node_id for n in nodes if n.node_type == "sink"]
     ds = NetworkDataset(
@@ -35,6 +36,7 @@ def _build_synthetic_engine(
 
 
 def test_rational_method_exact() -> None:
+    """Valida Q = 0.00278 * C * I * A para los 5 escenarios del dataset."""
     expected = [0.0, 8.0898, 24.2694, 48.5388, 80.898]
     for intensity, exp in zip([0.0, 10.0, 30.0, 60.0, 100.0], expected):
         q = HydraulicCalculator.compute_rational_runoff(0.75, intensity, 388.0)
@@ -42,6 +44,7 @@ def test_rational_method_exact() -> None:
 
 
 def test_transit_time_and_steps_never_zero(graph: DirectedGraph) -> None:
+    """Verifica V_i = Q_max / A_i, t_i = L_i / V_i y pasos discretos >= 1 en las 59 tuberias."""
     for pipe in graph.get_all_pipes():
         area = HydraulicCalculator.compute_pipe_area_m2(pipe.diameter_m)
         vel = HydraulicCalculator.compute_reference_velocity(pipe)
@@ -52,6 +55,7 @@ def test_transit_time_and_steps_never_zero(graph: DirectedGraph) -> None:
 
 
 def test_utilization_and_weights_sum_to_one(graph: DirectedGraph) -> None:
+    """Comprueba calculo de utilizacion y que los pesos de reparto sumen exactamente 1.0."""
     assert HydraulicCalculator.compute_utilization_pct(0.25, 0.5) == pytest.approx(50.0)
 
     sources = graph.get_source_nodes()
@@ -68,8 +72,9 @@ def test_utilization_and_weights_sum_to_one(graph: DirectedGraph) -> None:
 
 
 def test_synthetic_series_transit_delay_and_mass_balance() -> None:
+    """Topologia S -> M -> T en serie: valida retardo de 4 pasos y balance de masa <= 1e-9."""
     nodes = [Node("S", "source"), Node("M", "manhole"), Node("T", "sink")]
-    # Velocidad override 1.0 m/s, longitud 120 m => 2 pasos de tránsito por tramo
+    # Velocidad override 1.0 m/s, longitud 120 m => 2 pasos de transito por tramo.
     pipes = [
         Pipe("P1", "S", "M", 12.0, 0.3, 0.013, 0.01, 1.0, 120.0),
         Pipe("P2", "M", "T", 12.0, 0.3, 0.013, 0.01, 1.0, 120.0),
@@ -92,6 +97,7 @@ def test_synthetic_series_transit_delay_and_mass_balance() -> None:
 
 
 def test_synthetic_convergence_and_surcharge_storage() -> None:
+    """Topologia S1,S2 -> M -> T: valida convergencia con sobrecarga (> 100%) y retencion en M."""
     nodes = [
         Node("S1", "source"),
         Node("S2", "source"),
@@ -125,6 +131,7 @@ def test_synthetic_convergence_and_surcharge_storage() -> None:
 
 
 def test_synthetic_bifurcation_proportional_and_equal() -> None:
+    """Topologia S -> M -> (T1, T2): valida reparto proportional_qmax (75/25) y equal (50/50)."""
     nodes = [
         Node("S", "source"),
         Node("M", "manhole"),
@@ -172,6 +179,7 @@ def test_synthetic_bifurcation_proportional_and_equal() -> None:
 
 
 def test_synthetic_recession_drains_stored_water() -> None:
+    """Valida que al cesar la lluvia el pozo M drena volumen almacenado conservando masa."""
     nodes = [Node("S", "source"), Node("M", "manhole"), Node("T", "sink")]
     pipes = [
         Pipe("P1", "S", "M", 12.0, 0.3, 0.013, 0.01, 5.0, 60.0),
@@ -199,6 +207,7 @@ def test_synthetic_recession_drains_stored_water() -> None:
 def test_dry_weather_scenario_zero_flow(
     engine: SimulationEngine, dataset: NetworkDataset
 ) -> None:
+    """Valida escenario seco (0 mm/h): caudal nulo, 0 sobrecargas y 59 tuberias en Verde."""
     res = engine.run(dataset.scenarios[0], SimulationConfig(duration_minutes=60, time_step_minutes=1))
     assert res.total_inflow_volume_m3 == 0.0
     assert res.max_overloaded_pipes_simultaneous == 0
@@ -211,6 +220,7 @@ def test_dry_weather_scenario_zero_flow(
 def test_all_five_scenarios_mass_conservation_every_step(
     engine: SimulationEngine, dataset: NetworkDataset
 ) -> None:
+    """Verifica conservacion de masa (error <= 1e-6) en los 60 pasos de los 5 escenarios."""
     cfg = SimulationConfig(duration_minutes=60, time_step_minutes=1)
     for sc in dataset.scenarios:
         res = engine.run(sc, cfg)
@@ -223,6 +233,7 @@ def test_all_five_scenarios_mass_conservation_every_step(
 def test_no_instant_arrival_and_ptar_discharge_occurs(
     engine: SimulationEngine, dataset: NetworkDataset
 ) -> None:
+    """Confirma que en t=0 no llega caudal a 31 y que hay descarga acumulada al final."""
     cfg = SimulationConfig(duration_minutes=60, time_step_minutes=1)
     for sc in dataset.scenarios[1:]:
         res = engine.run(sc, cfg)
@@ -233,6 +244,7 @@ def test_no_instant_arrival_and_ptar_discharge_occurs(
 def test_reproducibility_consistency(
     engine: SimulationEngine, dataset: NetworkDataset
 ) -> None:
+    """Valida determinismo exacto al ejecutar el Escenario 3 (30 mm/h) dos veces."""
     cfg = SimulationConfig(duration_minutes=60, time_step_minutes=1)
     sc3 = dataset.scenarios[2]
     r1 = engine.run(sc3, cfg)
@@ -248,6 +260,7 @@ def test_reproducibility_consistency(
 def test_monotonic_severity_across_scenarios(
     engine: SimulationEngine, dataset: NetworkDataset
 ) -> None:
+    """Verifica crecimiento monotonico de entrada y almacenamiento al subir la intensidad."""
     cfg = SimulationConfig(duration_minutes=60, time_step_minutes=1)
     results = [engine.run(sc, cfg) for sc in dataset.scenarios]
     for a, b in zip(results, results[1:]):
@@ -270,5 +283,6 @@ def test_invalid_simulation_config_raises(
     dataset: NetworkDataset,
     bad_cfg: SimulationConfig,
 ) -> None:
+    """Confirma que configuraciones invalidas (duracion, dt o modos) lanzan ValueError."""
     with pytest.raises(ValueError):
         engine.run(dataset.scenarios[0], bad_cfg)

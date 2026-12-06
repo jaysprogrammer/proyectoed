@@ -1,4 +1,4 @@
-"""Pruebas unitarias para algoritmos propios (BFS, DFS, consultas y clasificación)."""
+"""Pruebas unitarias de algoritmos propios (BFS, DFS, DAG, consultas O(1) y escala de colores)."""
 
 from __future__ import annotations
 
@@ -13,16 +13,19 @@ from src.structures import DirectedGraph, HashTable
 
 
 def test_network_is_dag(traversals: NetworkTraversals) -> None:
+    """Verifica con Kahn que la red por gravedad hacia 31 no tiene ciclos (DAG)."""
     assert traversals.has_cycle() is False
 
 
 def test_all_sources_reach_ptar_31(traversals: NetworkTraversals) -> None:
+    """Confirma que las 8 alcantarillas fuente alcanzan el sumidero 31."""
     assert traversals.all_sources_reach_sink("31") is True
 
 
 def test_bfs_and_dfs_valid_paths_for_all_sources(
     graph: DirectedGraph, traversals: NetworkTraversals
 ) -> None:
+    """Valida rutas dirigidas BFS y DFS desde cada fuente hasta 31."""
     for src in graph.get_source_nodes():
         for method in ("bfs", "dfs"):
             path = traversals.find_path_to_sink(src.node_id, "31", method=method)
@@ -34,6 +37,7 @@ def test_bfs_and_dfs_valid_paths_for_all_sources(
 
 
 def test_unreachable_path_returns_empty(traversals: NetworkTraversals) -> None:
+    """Verifica que consultar camino inverso desde el sumidero 31 retorna lista vacia."""
     assert traversals.find_path_to_sink("31", "1", method="bfs") == []
     assert traversals.find_path_to_sink("31", "1", method="dfs") == []
 
@@ -41,6 +45,7 @@ def test_unreachable_path_returns_empty(traversals: NetworkTraversals) -> None:
 def test_multi_source_levels(
     graph: DirectedGraph, traversals: NetworkTraversals
 ) -> None:
+    """Valida que el BFS multi-fuente asigne nivel 0 a las fuentes y nivel > 0 a 31."""
     levels = traversals.compute_levels_from_sources()
     for src in graph.get_source_nodes():
         assert levels.get(src.node_id) == 0
@@ -51,6 +56,7 @@ def test_multi_source_levels(
 def test_query_service_id_lookup_and_connected_pipes(
     query_service: NetworkQueryService,
 ) -> None:
+    """Verifica consultas normalizadas O(1) de nodos, tuberias y conexiones de 31."""
     node_31 = query_service.find_node(" 31 ")
     assert node_31 is not None and node_31.node_id == "31"
 
@@ -83,12 +89,14 @@ def test_query_service_id_lookup_and_connected_pipes(
 def test_color_scale_exact_boundaries(
     pct: float, expected_hex: str, expected_label: str
 ) -> None:
+    """Valida las fronteras exactas de los 5 niveles de color (0, 25, 50, 75, 100, >100)."""
     cat = classify_utilization(pct)
     assert cat["hex"] == expected_hex
     assert cat["label"] == expected_label
 
 
 def test_classify_utilization_negative_raises() -> None:
+    """Confirma que un porcentaje negativo lanza ValueError."""
     with pytest.raises(ValueError):
         classify_utilization(-0.1)
 
@@ -96,6 +104,7 @@ def test_classify_utilization_negative_raises() -> None:
 def test_critical_pipes_ranking_and_overloaded_filter(
     query_service: NetworkQueryService,
 ) -> None:
+    """Valida ranking descendente en PriorityQueue, umbral estricto > 100% y conteo por color."""
     flows: HashTable[str, float] = HashTable()
     p1 = query_service.find_pipe("P1")
     p2 = query_service.find_pipe("P2")

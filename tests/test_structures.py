@@ -1,4 +1,4 @@
-"""Pruebas unitarias para las 6 estructuras propias y auditoría sin librerías prohibidas."""
+"""Pruebas unitarias de las 6 estructuras propias y auditoria sin librerias prohibidas (Seccion 2)."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from src.structures import (
 
 
 def test_linked_list_operations() -> None:
+    """Valida operaciones O(1) en extremos, acceso por indice y errores en lista vacia."""
     ll: LinkedList[int] = LinkedList()
     assert ll.is_empty()
     with pytest.raises(IndexError):
@@ -61,6 +62,7 @@ def test_linked_list_operations() -> None:
 
 
 def test_queue_fifo_and_errors() -> None:
+    """Verifica orden estricto FIFO, peek, clear e IndexError en cola vacia."""
     q: Queue[str] = Queue()
     with pytest.raises(IndexError):
         q.dequeue()
@@ -81,6 +83,7 @@ def test_queue_fifo_and_errors() -> None:
 
 
 def test_stack_lifo_and_errors() -> None:
+    """Verifica orden estricto LIFO, peek, clear e IndexError en pila vacia."""
     s: Stack[str] = Stack()
     with pytest.raises(IndexError):
         s.pop()
@@ -101,6 +104,7 @@ def test_stack_lifo_and_errors() -> None:
 
 
 def test_priority_queue_min_max_and_fifo_tie_breaker() -> None:
+    """Valida Min-Heap, Max-Heap y desempate FIFO estable con objetos Pipe no comparables."""
     p1 = Pipe("P1", "1", "C", 8.0, 0.2, 0.013, 0.005, 0.05, 100.0)
     p2 = Pipe("P2", "C", "B", 8.0, 0.2, 0.013, 0.005, 0.05, 100.0)
     p3 = Pipe("P3", "C", "31", 8.0, 0.2, 0.013, 0.005, 0.05, 100.0)
@@ -129,6 +133,7 @@ def test_priority_queue_min_max_and_fifo_tie_breaker() -> None:
 
 
 def test_hash_table_rehash_stress_and_errors() -> None:
+    """Prueba estres de rehash desde capacidad 4 con 120 claves y KeyError al eliminar faltante."""
     ht: HashTable[str, int] = HashTable(initial_capacity=4)
     for i in range(120):
         ht.put(f"clave_{i}", i * 10)
@@ -151,6 +156,7 @@ def test_hash_table_rehash_stress_and_errors() -> None:
 def test_directed_graph_structure_and_validation(
     graph: DirectedGraph, dataset: NetworkDataset
 ) -> None:
+    """Valida topologia del grafo (46 nodos, 59 tuberias) y excepciones ante entradas invalidas."""
     assert graph.node_count() == 46
     assert graph.pipe_count() == 59
     assert graph.out_degree("31") == 0
@@ -175,6 +181,7 @@ def test_directed_graph_structure_and_validation(
 
 
 def test_no_forbidden_libraries_in_core_modules() -> None:
+    """Audita con AST que estructuras, algoritmos y simulacion no usen librerias prohibidas."""
     root = Path(__file__).resolve().parents[1]
     forbidden_modules = {"networkx", "heapq", "queue"}
     core_dirs = [
