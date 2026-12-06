@@ -1,3 +1,10 @@
+# IMPORTANTE: Es obligatorio instalar PySide6 desde la terminal de Python
+# para poder ejecutar y visualizar la interfaz gráfica de la aplicación:
+#   pip install -r requirements.txt
+# o directamente:
+#   pip install PySide6
+
 openpyxl
 matplotlib
 pytest
+PySide6
