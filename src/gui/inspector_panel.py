@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QBrush, QColor
+from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QGroupBox,
@@ -40,8 +40,8 @@ class InspectorPanel(QWidget):
         self._last_result: Optional[SimulationResult] = None
         self._last_snapshot: Optional[SimulationSnapshot] = None
 
-        self.setMinimumWidth(330)
-        self.setMaximumWidth(450)
+        self.setMinimumWidth(370)
+        self.setMaximumWidth(490)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(8, 8, 8, 8)
@@ -69,16 +69,17 @@ class InspectorPanel(QWidget):
         crit_group = QGroupBox("Tuberías Críticas (PriorityQueue Max-Heap)")
         crit_layout = QVBoxLayout(crit_group)
 
-        self._table = QTableWidget(0, 6)
+        self._table = QTableWidget(0, 7)
         self._table.setHorizontalHeaderLabels(
-            ["Tubería", "Tramo", "Q (m³/s)", "Qmax", "Uso (%)", "Estado"]
+            ["Tubería", "Tramo", "Q (m³/s)", "Qmax", "Uso (%)", "Desborde (%)", "Estado"]
         )
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self._table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self._table.verticalHeader().setVisible(False)
         self._table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        self._table.horizontalHeader().setStretchLastSection(True)
+        self._table.horizontalHeader().setSectionResizeMode(6, QHeaderView.ResizeMode.Fixed)
+        self._table.setColumnWidth(6, 54)
         self._table.cellClicked.connect(self._on_table_cell_clicked)
 
         crit_layout.addWidget(self._table)
@@ -132,28 +133,79 @@ class InspectorPanel(QWidget):
 
         row_bg = "#1E293B" if self._theme_mode == THEME_DARK else "#FFFFFF"
         row_fg = "#F1F5F9" if self._theme_mode == THEME_DARK else "#0F172A"
+        muted_fg = "#94A3B8" if self._theme_mode == THEME_DARK else "#64748B"
+        ov_bg = "#7F1D1D" if self._theme_mode == THEME_DARK else "#FEE2E2"
+        ov_fg = "#FCA5A5" if self._theme_mode == THEME_DARK else "#B91C1C"
+        sq_border = "#CBD5E1" if self._theme_mode == THEME_DARK else "#334155"
 
         records = snapshot.critical_pipes
         self._table.blockSignals(True)
         self._table.setRowCount(len(records))
         for row, rec in enumerate(records):
-            values = [
+            pipe_state = snapshot.pipe_states.get(rec.pipe.pipe_id)
+            excess_m3 = pipe_state.excess_volume_m3 if pipe_state is not None else 0.0
+            capped_pct = min(rec.utilization_pct, 100.0)
+            is_ov = rec.utilization_pct > 100.0
+            overflow_pct = max(0.0, rec.utilization_pct - 100.0)
+
+            base_values = [
                 rec.pipe.pipe_id,
                 f"{rec.pipe.from_node}→{rec.pipe.to_node}",
                 f"{rec.flow_m3s:.4f}",
                 f"{rec.pipe.q_max:.4f}",
-                f"{rec.utilization_pct:.1f}%",
-                rec.status_label,
+                f"{capped_pct:.1f}%",
+                f"+{overflow_pct:.1f}%" if is_ov else "0.0%",
             ]
-            for col, text in enumerate(values):
+            for col, text in enumerate(base_values):
                 cell = QTableWidgetItem(text)
-                if col in (4, 5):
+                if col == 4:
                     cell.setBackground(QBrush(QColor(rec.color_hex)))
                     cell.setForeground(QBrush(QColor(contrast_text_hex(rec.color_hex))))
+                    cell.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                    cell.setToolTip(
+                        f"Utilización física aprovechada (tope 100%). "
+                        f"Relación total Q/Qmax: {rec.utilization_pct:.1f}%"
+                    )
+                elif col == 5:
+                    if is_ov:
+                        cell.setBackground(QBrush(QColor(ov_bg)))
+                        cell.setForeground(QBrush(QColor(ov_fg)))
+                        bold_font = QFont()
+                        bold_font.setBold(True)
+                        cell.setFont(bold_font)
+                    else:
+                        cell.setBackground(QBrush(QColor(row_bg)))
+                        cell.setForeground(QBrush(QColor(muted_fg)))
+                    cell.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                    cell.setToolTip(
+                        f"Exceso sobre Qmax: {overflow_pct:.1f}% (Total Q/Qmax: {rec.utilization_pct:.1f}%)\n"
+                        f"Volumen retenido en este paso: {excess_m3:.2f} m³"
+                    )
                 else:
                     cell.setBackground(QBrush(QColor(row_bg)))
                     cell.setForeground(QBrush(QColor(row_fg)))
                 self._table.setItem(row, col, cell)
+
+            # Columna 6 (Estado): cuadrado centrado 14x14 con color oficial y tooltip completo.
+            state_item = QTableWidgetItem("")
+            state_item.setBackground(QBrush(QColor(row_bg)))
+            state_item.setToolTip(rec.status_label)
+            self._table.setItem(row, 6, state_item)
+
+            pixmap = QPixmap(14, 14)
+            pixmap.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(pixmap)
+            painter.setPen(QPen(QColor(sq_border), 1))
+            painter.setBrush(QBrush(QColor(rec.color_hex)))
+            painter.drawRect(0, 0, 13, 13)
+            painter.end()
+
+            swatch_lbl = QLabel()
+            swatch_lbl.setPixmap(pixmap)
+            swatch_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            swatch_lbl.setToolTip(rec.status_label)
+            swatch_lbl.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+            self._table.setCellWidget(row, 6, swatch_lbl)
         self._table.blockSignals(False)
 
     def show_pipe_details(self, pipe: Pipe, state: Optional[PipeState]) -> None:
@@ -220,7 +272,8 @@ class InspectorPanel(QWidget):
         )
 
     def clear_selection(self) -> None:
-        """Restaura el texto por defecto del inspector."""
+        """Restaura el texto por defecto del inspector y limpia la seleccion de tabla."""
+        self._table.clearSelection()
         self._inspector_label.setText(
             "Haz clic en una tubería o nodo del grafo (o en una fila de la tabla)."
         )

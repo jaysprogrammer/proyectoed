@@ -35,6 +35,7 @@ class ControlPanel(QWidget):
     speed_changed = Signal(float)
     search_submitted = Signal(str)
     path_to_sink_requested = Signal(str, str)
+    clear_highlights_requested = Signal()
     compare_scenarios_requested = Signal()
     theme_toggle_requested = Signal()
 
@@ -183,6 +184,11 @@ class ControlPanel(QWidget):
         path_row.addWidget(self._bfs_btn)
         path_row.addWidget(self._dfs_btn)
         search_layout.addLayout(path_row)
+
+        self._clear_highlights_btn = QPushButton("Limpiar selección y ruta")
+        self._clear_highlights_btn.setProperty("secondary", True)
+        self._clear_highlights_btn.clicked.connect(self.clear_highlights_requested.emit)
+        search_layout.addWidget(self._clear_highlights_btn)
         root.addWidget(search_group)
 
         # 4. Comparador de escenarios (hook Sección 6)

@@ -114,8 +114,8 @@ class MainWindow(QMainWindow):
         view_menu = menu_bar.addMenu("Vista")
         fit_action = QAction("Ajustar Grafo", self)
         fit_action.triggered.connect(self._network_canvas.reset_view)
-        clear_path_action = QAction("Limpiar Resaltado de Ruta", self)
-        clear_path_action.triggered.connect(lambda: self._network_canvas.highlight_path([]))
+        clear_path_action = QAction("Limpiar Selección y Ruta", self)
+        clear_path_action.triggered.connect(self.clear_selection_and_path)
         theme_action = QAction("Alternar Modo Claro / Oscuro", self)
         theme_action.triggered.connect(self.toggle_theme)
         view_menu.addAction(fit_action)
@@ -132,6 +132,9 @@ class MainWindow(QMainWindow):
         self._control_panel.speed_changed.connect(self.set_playback_speed)
         self._control_panel.search_submitted.connect(self.handle_search)
         self._control_panel.path_to_sink_requested.connect(self.handle_path_to_sink)
+        self._control_panel.clear_highlights_requested.connect(
+            self.clear_selection_and_path
+        )
         self._control_panel.compare_scenarios_requested.connect(self.open_comparison_window)
         self._control_panel.theme_toggle_requested.connect(self.toggle_theme)
 
@@ -350,6 +353,23 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(
             f"Ruta {method.upper()} ({len(path) - 1} saltos): {' -> '.join(path)}"
         )
+
+    def clear_selection_and_path(self) -> None:
+        """Limpia ruta resaltada y seleccion activa, restaurando colores reales."""
+        self._active_pipe_id = None
+        self._active_node_id = None
+        self._network_canvas.highlight_path([])
+        self._network_canvas.select_pipe(None)
+        self._network_canvas.select_node(None)
+        self._inspector_panel.clear_selection()
+
+        snapshot = (
+            self.current_result.get_snapshot(self._current_step_index)
+            if self.current_result is not None
+            else None
+        )
+        self._network_canvas.update_snapshot(snapshot)
+        self.statusBar().showMessage("Selección y ruta limpiadas.")
 
     def toggle_theme(self) -> None:
         """Alterna entre Modo Claro y Modo Oscuro sin perder la simulación."""
